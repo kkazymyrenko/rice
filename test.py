@@ -1,5 +1,7 @@
 import matplotlib.pyplot as plt
 
+from matrix import setA
+
 n_x = 2
 n_y = 2
 
@@ -13,6 +15,17 @@ rng = np.random.default_rng(123)
 M = rng.standard_normal((N, N))
 
 A = M.T @ M + np.eye(N)
+
+# better option to create A inside a separate file
+A = setA(n_x, n_y)
+
+x_quantum, psi_opt, result, history = VQLS(
+    A,
+    n_x,
+    n_y,
+    reps=5,
+    maxiter=2000
+)
 
 # Variational quantum solution
 
