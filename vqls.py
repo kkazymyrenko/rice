@@ -110,3 +110,148 @@ def VQLS(AA, n_x, n_y, reps=3, maxiter=1000, seed=42):
     x_quantum = alpha * psi_opt
 
     return x_quantum, psi_opt, result, history
+
+if __name__ == "__main__":
+
+    from matrix import setA
+    import matplotlib.pyplot as plt
+
+    # --------------------------------------------------
+    # Parameters
+    # --------------------------------------------------
+
+    n_x = 1
+    n_y = 1
+
+    n = n_x + n_y
+    N = 2**n
+
+    reps = 1
+
+    # --------------------------------------------------
+    # Matrix and right-hand side
+    # --------------------------------------------------
+
+    A = setA(n_x, n_y)
+
+    b = np.zeros(N)
+    b[:2**n_y] = 1 / np.sqrt(2**n_y)
+
+    # --------------------------------------------------
+    # Variational quantum solution
+    # --------------------------------------------------
+
+    x_quantum, psi_opt, result, history = VQLS(
+        A,
+        n_x,
+        n_y,
+        reps=reps,
+        maxiter=2000,
+    )
+
+    # --------------------------------------------------
+    # Exact classical solution
+    # --------------------------------------------------
+
+    x_exact = np.linalg.solve(A, b)
+
+    psi_exact = x_exact / np.linalg.norm(x_exact)
+
+    E_exact = -np.vdot(b, x_exact).real
+
+    # --------------------------------------------------
+    # Error and fidelity
+    # --------------------------------------------------
+
+    error = (
+        np.linalg.norm(x_quantum - x_exact)
+        / np.linalg.norm(x_exact)
+    )
+
+    residual = (
+        np.linalg.norm(A @ x_quantum - b)
+        / np.linalg.norm(b)
+    )
+
+    fidelity = np.abs(np.vdot(psi_exact, psi_opt))**2
+
+    # --------------------------------------------------
+    # Results
+    # --------------------------------------------------
+
+    print("\n--- SYSTEM ---")
+    print("Number of qubits:", n)
+    print("Matrix dimension:", N)
+    print("Degrees of freedom:", N - 1)
+    print("Variational parameters:", len(result.x))
+    print("Condition number:", np.linalg.cond(A))
+
+    print("\n--- OPTIMIZATION ---")
+    print("Success:", result.success)
+    print("Message:", result.message)
+    print("Iterations:", result.nit)
+    print("Function evaluations:", result.nfev)
+
+    print("\n--- RESULTS ---")
+    print("Variational energy:", result.fun)
+    print("Exact energy:", E_exact)
+    print("Energy error:", result.fun - E_exact)
+    print("Relative error:", error)
+    print("Relative residual:", residual)
+    print("Fidelity:", fidelity)
+
+    print("\nExact solution:")
+    print(x_exact)
+
+    print("\nQuantum solution:")
+    print(x_quantum.real)
+
+    # --------------------------------------------------
+    # Energy convergence
+    # --------------------------------------------------
+
+    plt.figure()
+
+    plt.plot(history, "o-", label="VQLS")
+    plt.axhline(E_exact, linestyle="--", label="Exact")
+
+    plt.xlabel("Iteration")
+    plt.ylabel("Energy")
+    plt.legend()
+    plt.grid()
+    plt.tight_layout()
+
+    # --------------------------------------------------
+    # Energy error
+    # --------------------------------------------------
+
+    plt.figure()
+
+    energy_error = np.abs(np.array(history) - E_exact)
+
+    plt.semilogy(
+        np.maximum(energy_error, 1e-16),
+        "o-"
+    )
+
+    plt.xlabel("Iteration")
+    plt.ylabel("Energy error")
+    plt.grid()
+    plt.tight_layout()
+
+    # --------------------------------------------------
+    # Comparison of solutions
+    # --------------------------------------------------
+
+    plt.figure()
+
+    plt.plot(x_exact, "o-", label="Exact")
+    plt.plot(x_quantum.real, "x--", label="VQLS")
+
+    plt.xlabel("Index")
+    plt.ylabel("Solution amplitude")
+    plt.legend()
+    plt.grid()
+    plt.tight_layout()
+
+    plt.show()
